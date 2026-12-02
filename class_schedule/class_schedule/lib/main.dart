@@ -1,9 +1,9 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'firebase_options.dart';
+import 'screens/login_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/timetable_screen.dart';
 import 'theme/app_theme.dart';
@@ -18,21 +18,11 @@ void main() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.android,
     );
-
-    await FirebaseAuth.instance.signInAnonymously();
-
-    await schedule.FirebaseService().seedClasses();
-
-    debugPrint('Firebase connected successfully!');
-    debugPrint('Dummy schedules checked successfully!');
   } catch (e) {
     startupError = e.toString();
-    debugPrint('Firebase Error: $e');
   }
 
-  runApp(ClassScheduleApp(
-    startupError: startupError,
-  ));
+  runApp(ClassScheduleApp(startupError: startupError));
 }
 
 class ClassScheduleApp extends StatelessWidget {
@@ -50,7 +40,7 @@ class ClassScheduleApp extends StatelessWidget {
       title: 'Weekly Schedule',
       theme: AppTheme.theme,
       home: startupError == null
-          ? const MainScreen()
+          ? const AuthGate()
           : Scaffold(
               body: Center(
                 child: Padding(
@@ -62,6 +52,81 @@ class ClassScheduleApp extends StatelessWidget {
                 ),
               ),
             ),
+    );
+  }
+}
+
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
+
+        if (snapshot.hasData) {
+          return const SignedInApp();
+        }
+
+        return const LoginScreen();
+      },
+    );
+  }
+}
+
+class SignedInApp extends StatefulWidget {
+  const SignedInApp({super.key});
+
+  @override
+  State<SignedInApp> createState() => _SignedInAppState();
+}
+
+class _SignedInAppState extends State<SignedInApp> {
+  late Future<void> seedFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    seedFuture = schedule.FirebaseService().seedClasses();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<void>(
+      future: seedFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
+
+        if (snapshot.hasError) {
+          return Scaffold(
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(
+                  'Schedule Error:\n${snapshot.error}',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          );
+        }
+
+        return const MainScreen();
+      },
     );
   }
 }
@@ -81,9 +146,23 @@ class _MainScreenState extends State<MainScreen> {
     TimetableScreen(),
   ];
 
+  Future<void> logout() async {
+    await FirebaseAuth.instance.signOut();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(
+        title: const Text('Weekly Schedule'),
+        actions: [
+          IconButton(
+            onPressed: logout,
+            icon: const Icon(Icons.logout),
+            tooltip: 'Logout',
+          ),
+        ],
+      ),
       body: screens[selectedIndex],
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,

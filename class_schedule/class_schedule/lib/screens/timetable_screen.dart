@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../models/class_session.dart';
 import '../services/firebase_service.dart';
@@ -60,25 +61,23 @@ class TimetableScreen extends StatelessWidget {
             children: [
               const SizedBox(height: 15),
 
-              const Text(
+              Text(
                 'Weekly',
-                style: TextStyle(
+                style: GoogleFonts.dancingScript(
                   color: AppTheme.darkRed,
-                  fontSize: 54,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -2,
-                  height: 1,
+                  fontSize: 58,
+                  fontWeight: FontWeight.bold,
+                  height: 0.9,
                 ),
               ),
 
-              const Text(
+              Text(
                 'Schedule',
-                style: TextStyle(
+                style: GoogleFonts.dancingScript(
                   color: AppTheme.darkRed,
-                  fontSize: 54,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -2,
-                  height: 1,
+                  fontSize: 58,
+                  fontWeight: FontWeight.bold,
+                  height: 0.9,
                 ),
               ),
 
@@ -260,8 +259,7 @@ class TimetableScreen extends StatelessWidget {
                                         right: 4,
                                         height: height - 4,
                                         child: Container(
-                                          padding:
-                                              const EdgeInsets.all(5),
+                                          padding: const EdgeInsets.all(5),
                                           decoration: BoxDecoration(
                                             color: getClassColor(
                                               item.subjectCode,
